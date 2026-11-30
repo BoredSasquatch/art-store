@@ -14,7 +14,7 @@ function vPlaces(){const locs=AS.locations();const byRoom={};
   /* fixed places first, each followed by the boxes and bags sitting in it */
   const fixed=locs.filter(l=>!AS.isMovable(l)),loose=locs.filter(l=>AS.isMovable(l)&&!AS.location(l.parent_id));
   fixed.concat(loose).forEach(l=>{const r=AS.roomOf(l)||"No room";(byRoom[r]=byRoom[r]||[]).push(l);if(!AS.isMovable(l))AS.boxesIn(l.id).forEach(b=>byRoom[r].push(b));});
-  const row=l=>`<a class="row click ${AS.parentOf(l)?"nested":""}" href="#place-${esc(l.id)}"><span class="tag">${esc(ASUI.tagText(l.tag))}</span><div class="grow"><b>${esc(l.name)}</b> <span class="small muted">${esc(kindText(l))}${AS.parentOf(l)?" · in "+esc(AS.parentOf(l).name):""}</span>${boxChip(l)}</div><span class="small muted">${AS.itemsAt(l.id).length} items</span></a>`;
+  const row=l=>`<a class="row click ${AS.parentOf(l)?"nested":""}" href="#place-${esc(l.id)}">${ASUI.photoHTML(l,"thumb")}<span class="tag">${esc(ASUI.tagText(l.tag))}</span><div class="grow"><b>${esc(l.name)}</b> <span class="small muted">${esc(kindText(l))}${AS.parentOf(l)?" · in "+esc(AS.parentOf(l).name):""}</span>${boxChip(l)}</div><span class="small muted">${AS.itemsAt(l.id).length} items</span></a>`;
   return `<div class="ptitle-row"><h1 class="ptitle">Places</h1><span><a class="btn" href="#labels">Print labels</a> <button class="btn primary" data-write data-act="place-new">Add a place</button></span></div>
   ${locs.length?Object.entries(byRoom).map(([room,ls])=>`<section class="room"><h2>${esc(room)}${ls.some(l=>l.offsite&&!AS.isMovable(l))?` ${chip("Off-site","warn")}`:""}</h2><div class="panel">
     ${ls.map(row).join("")}
@@ -30,12 +30,19 @@ function packedHTML(l){const r=AS.packedCheck(l.id);
   return `<h2>Should be in this box (${r.rows.length})</h2><div class="small muted" style="margin:-4px 0 8px">Packed when it went out. Tick things off as you check them; ticks aren't saved.</div>
   <div class="panel">${r.rows.map(row).join("")||`<div class="empty">It went out empty.</div>`}</div>
   ${r.added.length?`<h2>Added since it went out (${r.added.length})</h2>${ASUI.gridHTML(r.added)}`:""}`;}
+let placePhotoIdx=0,lastPlace=null;
+function placePhotosHTML(l){const ph=l.photos||[];if(lastPlace!==l.id){placePhotoIdx=0;lastPlace=l.id;}placePhotoIdx=Math.min(placePhotoIdx,Math.max(0,ph.length-1));
+  return `<div class="place-photos">${ph.length?`<img class="place-photo" src="${esc(St.photoUrl(ph[placePhotoIdx],false))}" alt="Photo of ${esc(l.name)}">`
+      +(ph.length>1?`<div class="photo-strip">${ph.map((p,n)=>`<button class="${n===placePhotoIdx?"on":""}" data-act="place-photo-pick" data-n="${n}" aria-label="Photo ${n+1}"><img src="${esc(St.photoUrl(p,true))}" alt=""></button>`).join("")}</div>`:"")
+    :`<div class="small muted">No photo of this place yet. Add one so new people can spot it.</div>`}
+    <div class="photo-acts" data-write>${ph.length<AS.PHOTO_MAX?`<button class="btn small" data-act="place-photo-add" data-id="${l.id}">${ASUI.IC.cat} Add photo</button>`:""}${ph.length?`<button class="btn small" data-act="place-photo-del" data-id="${l.id}" data-confirm="Remove this photo?">Remove photo</button>`:""}</div></div>`;}
 function vPlace(){const l=AS.location(UI.routeId);if(!l)return `<div class="panel empty">This place isn't in the art store. <a href="#places">Back to Places</a></div>`;
   const list=AS.itemsAt(l.id).sort((a,b)=>a.name.localeCompare(b.name));const box=AS.isMovable(l),out=box&&l.status==="on_shoot",parent=AS.parentOf(l);
   const boxes=box?[]:AS.boxesIn(l.id);
   const hist=box?St.S.events.filter(e=>e.location_id===l.id&&!e.item_id).slice(0,20):[];
   return `<div class="item-head"><a href="#places" class="btn small">← Places</a><span class="tag">${esc(ASUI.tagText(l.tag))}</span>${box?chip(AS.USE[l.use]||"Storage"):""}${out?chip("On a shoot","acc"):""}${!box&&l.offsite?chip("Off-site","warn"):""}</div>
   <h1 class="ptitle">${esc(l.name)}</h1><div class="muted" style="margin:-6px 0 12px">${esc(AS.roomOf(l))} · ${esc(AS.KIND_LABEL[l.kind]||l.kind)} · ${list.length} ${list.length===1?"item":"items"}</div>
+  ${placePhotosHTML(l)}
   ${box?`<div class="where-line">Sits in: ${parent?`<a href="#place-${esc(parent.id)}">${esc(AS.locationLabel(parent))}</a>`:`<span class="muted">nowhere yet</span>`}</div>`:""}
   ${out?`<div class="banner"><div class="grow"><b>On a shoot:</b> ${esc(l.status_note)} <span class="small muted">since ${when(l.status_since)}</span></div></div>`:""}
   <div class="btnrow" style="margin-bottom:14px">
@@ -46,7 +53,7 @@ function vPlace(){const l=AS.location(UI.routeId);if(!l)return `<div class="pane
   ${out?packedHTML(l)+`<h2>In this box now (${list.length})</h2>`:""}
   ${list.length?ASUI.gridHTML(list):`<div class="panel empty">Nothing catalogued here yet.</div>`}
   ${boxes.length?`<h2>Boxes and bags here (${boxes.length})</h2><div class="panel">${boxes.map(b=>`<a class="row click" href="#place-${esc(b.id)}"><span class="tag">${esc(ASUI.tagText(b.tag))}</span><div class="grow"><b>${esc(b.name)}</b> <span class="small muted">${esc(kindText(b))}</span>${boxChip(b)}</div><span class="small muted">${AS.itemsAt(b.id).length} items</span></a>`).join("")}</div>`:""}
-  ${hist.length?`<h2>History</h2><div class="history">${hist.map(e=>`<div class="small"><b>${esc(e.action==="moved"?"Moved to "+e.note:e.note)}</b> <span class="muted">${when(e.at)}</span></div>`).join("")}</div>`:""}`;}
+  ${hist.length?`<h2>History</h2><div class="history">${hist.map(e=>`<div class="small"><b>${esc(e.action==="moved"?"Moved to "+e.note:e.action==="photo"?"Photo added":e.note)}</b> <span class="muted">${when(e.at)}</span></div>`).join("")}</div>`:""}`;}
 register("place",vPlace);
 
 function placeFormHTML(l){l=l||{};const rooms=AS.rooms();const kind=l.kind||"shelf";const movable=AS.MOVABLE.includes(kind);
@@ -84,6 +91,10 @@ ASUI.action("place-catalogue",el=>{ASUI.UI.state.catLoc=el.dataset.id;try{localS
 ASUI.action("place-del",el=>{const l=AS.location(el.dataset.id);if(!confirm(`Delete ${l.name}? This can't be undone.`))return;
   const r=AS.deletePlace(l.id);if(!r.ok){toast(r.message,"bad");return;}toast("Place deleted","ok");go("places");});
 ASUI.action("place-print",el=>{printLabels([AS.location(el.dataset.id)],"shelf");});
+ASUI.action("place-photo-pick",el=>{placePhotoIdx=Number(el.dataset.n);ASUI.render();});
+ASUI.action("place-photo-add",async el=>{const id=el.dataset.id;const f=await ASPhotos.pick();if(!f)return;toast("Saving photo…");
+  const r=await ASPhotos.attachTo("art_locations",id,f);if(r.ok){placePhotoIdx=(AS.location(id).photos||[]).length-1;toast("Photo saved","ok");}else toast("Couldn't save the photo: "+r.message,"bad");ASUI.render();});
+ASUI.action("place-photo-del",async el=>{const r=await St.removePhoto("art_locations",AS.location(el.dataset.id),placePhotoIdx);toast(r.ok?"Photo removed":"Couldn't remove it: "+r.message,r.ok?"ok":"bad");});
 
 /* ---------- boxes: out on a shoot and back, and moving ---------- */
 ASUI.action("box-status",el=>{const b=AS.location(el.dataset.id);
@@ -106,24 +117,41 @@ ASUI.action("box-move-scan",el=>{const id=el.dataset.id;closeModal();ASUI.openSc
 
 /* ---------- labels ---------- */
 const sel=new Set();let layout=(()=>{try{return localStorage.getItem("as-label-layout")||"medium";}catch(e){return"medium";}})();
-function vLabels(){const q=AS.norm(UI.state.labelQ||"");
-  const locs=AS.locations(),its=AS.items().filter(i=>i.status!=="gone"&&(!q||AS.norm(i.name+" "+(i.tag||"")).includes(q))).sort((a,b)=>String(a.tag||"~").localeCompare(String(b.tag||"~")));
-  const row=x=>`<label class="row click"><input type="checkbox" data-act="label-pick" data-id="${esc(x.id)}" ${sel.has(x.id)?"checked":""} ${x.tag?"":"disabled"}><span class="tag">${esc(ASUI.tagText(x.tag))}</span><div class="grow">${esc(x.room?AS.locationLabel(x):x.name)}</div></label>`;
-  const n=[...sel].filter(id=>{const x=AS.location(id)||AS.item(id);return x&&x.tag;}).length;
+function vLabels(){const s=UI.state,since=labelSince();
+  const locs=labelPlaces(),its=labelItems();
+  const printed=x=>x.label_printed_at?`<span class="small muted">printed ${new Date(x.label_printed_at).toLocaleDateString(undefined,{day:"numeric",month:"short"})}</span>`:`<span class="small warn-t">not printed</span>`;
+  const row=x=>`<label class="row click"><input type="checkbox" data-act="label-pick" data-id="${esc(x.id)}" ${sel.has(x.id)?"checked":""} ${x.tag?"":"disabled"}><span class="tag">${esc(ASUI.tagText(x.tag))}</span><div class="grow">${esc(x.room||AS.isMovable(x)?AS.locationLabel(x):x.name)}</div>${printed(x)}</label>`;
+  const n=labelTicked().length;
+  const opt=(v,t,cur)=>`<option value="${esc(v)}" ${cur===v?"selected":""}>${esc(t)}</option>`;
   return `<h1 class="ptitle">Print QR labels</h1>
   <div class="panel stack"><label class="f">Label sheet<select class="input" data-act-change="label-layout" id="label-layout">${Object.entries(ASLabels.LAYOUTS).map(([k,L])=>`<option value="${k}" ${layout===k?"selected":""}>${esc(L.name)}</option>`).join("")}</select></label>
-    <div class="small muted">In the print dialog set scale to 100% and margins to None. Items still waiting to sync show "Tag pending" and can't be printed yet.</div>
-    <button class="btn primary big" data-act="label-print" ${n?"":"disabled"}>${n?`Print ${n} label${n>1?"s":""}`:"Tick what to print"}</button></div>
-  <h2>Places <button class="btn small" data-act="label-all" data-kind="places">Select all</button></h2><div class="panel">${locs.map(row).join("")||`<div class="empty">No places yet.</div>`}</div>
-  <h2>Items <span class="small muted">(tools and set pieces that can carry a sticker)</span></h2>
-  <input class="input" id="label-q" data-ui="labelQ" data-debounce="150" value="${esc(UI.state.labelQ||"")}" placeholder="Filter items" style="margin-bottom:8px">
-  <div class="panel">${its.slice(0,300).map(row).join("")||`<div class="empty">No items.</div>`}</div>`;}
+    <div class="small muted">In the print dialog set scale to 100% and margins to None. Things still waiting to sync show "Tag pending" and can't be printed yet. A reprinted label is the same as the original, so you can replace a worn one any time.</div>
+    <div class="btnrow"><button class="btn primary big" data-act="label-print" ${n?"":"disabled"}>${n?`Print ${n} label${n>1?"s":""}`:"Tick what to print"}</button>${n?`<button class="btn" data-act="label-clear">Clear ticks</button>`:""}</div></div>
+  <div class="filters"><select class="input" data-ui="labelType" aria-label="Category">${opt("","Every category",s.labelType||"")}${AS.TYPES.map(([k,t])=>opt(k,t,s.labelType)).join("")}</select>
+    <select class="input" data-ui="labelAdded" aria-label="Added">${opt("","Added any time",s.labelAdded||"")}${opt("today","Added today",s.labelAdded)}${opt("week","Added this week",s.labelAdded)}</select></div>
+  ${s.labelType?"":`<h2>Places <button class="btn small" data-act="label-unprinted" data-kind="places">Select all not printed yet</button> <button class="btn small" data-act="label-all" data-kind="places">Select all</button></h2><div class="panel">${locs.map(row).join("")||`<div class="empty">No places${since?" added then":" yet"}.</div>`}</div>`}
+  <h2>Items <button class="btn small" data-act="label-unprinted" data-kind="items">Select all not printed yet</button> <button class="btn small" data-act="label-all" data-kind="items">Select all</button></h2>
+  <input class="input" id="label-q" data-ui="labelQ" data-debounce="150" value="${esc(s.labelQ||"")}" placeholder="Filter items by name or tag" style="margin-bottom:8px">
+  <div class="panel">${its.map(row).join("")||`<div class="empty">No items match.</div>`}</div>${its.length>=LABEL_MAX?`<div class="small muted">Showing the first ${LABEL_MAX}. Use the filters to narrow it down.</div>`:""}`;}
+/* the items the label page is showing, so "select all" means what you can see */
+function labelItems(){const s=UI.state,q=AS.norm(s.labelQ||""),since=labelSince();
+  return AS.items().filter(i=>i.status!=="gone"&&(!s.labelType||i.type===s.labelType)&&(!since||new Date(i.created_at||0).getTime()>=since)&&(!q||AS.norm(i.name+" "+(i.tag||"")).includes(q)))
+    .sort((a,b)=>String(a.tag||"~").localeCompare(String(b.tag||"~"))).slice(0,LABEL_MAX);}
+const LABEL_MAX=1000;
+const labelSince=()=>{const v=UI.state.labelAdded;return v==="today"?new Date(new Date().toDateString()).getTime():v==="week"?Date.now()-7*86400000:0;};
+function labelPlaces(){if(UI.state.labelType)return[];const since=labelSince();return AS.locations().filter(l=>!since||new Date(l.created_at||0).getTime()>=since);}
+/* only ticked things the filters still show get printed, so a hidden tick never prints by surprise */
+function labelTicked(){return labelPlaces().concat(labelItems()).filter(x=>sel.has(x.id)&&x.tag);}
 register("labels",vLabels);
 ASUI.action("label-pick",el=>{const id=el.dataset.id;if(sel.has(id))sel.delete(id);else sel.add(id);ASUI.render();});
-ASUI.action("label-all",()=>{AS.locations().forEach(l=>sel.add(l.id));ASUI.render();});
-ASUI.action("label-print",()=>printLabels([...sel].map(id=>AS.location(id)||AS.item(id)).filter(Boolean),layout));
+const labelPool=kind=>kind==="items"?labelItems():labelPlaces();
+ASUI.action("label-all",el=>{labelPool(el.dataset.kind).filter(x=>x.tag).forEach(x=>sel.add(x.id));ASUI.render();});
+ASUI.action("label-unprinted",el=>{labelPool(el.dataset.kind).filter(x=>x.tag&&!x.label_printed_at).forEach(x=>sel.add(x.id));ASUI.render();});
+ASUI.action("label-clear",()=>{sel.clear();ASUI.render();});
+ASUI.action("label-print",()=>printLabels(labelTicked(),layout));
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="label-layout"){layout=e.target.value;try{localStorage.setItem("as-label-layout",layout);}catch(x){}}});
-function printLabels(list,key){const html=ASLabels.sheetHTML(list,key,0);if(!/class="lbl"/.test(html)){toast("Nothing to print yet: tags appear once items have synced","bad");return;}
+function printLabels(list,key){list=(list||[]).filter(Boolean);const html=ASLabels.sheetHTML(list,key||layout,0);if(!/class="lbl"/.test(html)){toast("Nothing to print yet: tags appear once items have synced","bad");return;}
+  AS.markPrinted(list);   // counted as printed when you tap Print; reprint any time
   $("#print-area").innerHTML=html;setTimeout(()=>window.print(),80);}
 
 /* ---------- scanning ---------- */
@@ -146,5 +174,5 @@ ASUI.action("scan",()=>openScan());
 ASUI.action("scan-close",()=>stopScan());
 ASUI.form("scan-manual",(f,fd)=>{const v=String(fd.get("code")||"").trim();if(!v)return;if((onCode||handleScan)(v))stopScan();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#scanner").hidden)stopScan();});
-Object.assign(ASUI,{handleScan,openScan,stopScan,placeFormHTML});
+Object.assign(ASUI,{handleScan,openScan,stopScan,placeFormHTML,printLabels,labelSelection:()=>sel,stickerLayout:()=>layout==="shelf"?"medium":layout});
 })();

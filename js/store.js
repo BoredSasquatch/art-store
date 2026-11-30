@@ -53,6 +53,7 @@ function nextTag(table,row){const pre=prefixFor(table,row);let n=0;
 function applyOp(op){const m=S[op.table];if(!m)return;
   if(op.t==="in")m.set(op.row.id,Object.assign({},m.get(op.row.id)||{},op.row));
   else if(op.t==="pa"){const r=m.get(op.id);if(r)m.set(op.id,Object.assign({},r,op.patch));}
+  else if(op.t==="pm")op.ids.forEach(id=>{const r=m.get(id);if(r)m.set(id,Object.assign({},r,op.patch));});
   else if(op.t==="del")m.delete(op.id);}
 function queue(op){
   if(S.mode==="demo"){saveCache();emit();return;}
@@ -71,6 +72,10 @@ const Store={S,uuid,nowISO,ITEM_PREFIX,KIND_PREFIX,
   patch(table,id,patch){const cur=S[table].get(id);if(!cur)return;
     const p=Object.assign({},patch);if(table!=="art_lists")p.updated_at=nowISO();
     S[table].set(id,Object.assign({},cur,p));queue({t:"pa",table,id,patch:p});},
+  /* one change to many rows (e.g. labels printed): saved once and sent in a few bulk requests; updated_at is left alone so Find's order doesn't change */
+  patchMany(table,ids,patch){ids=(ids||[]).filter(id=>S[table].has(id));if(!ids.length)return;
+    ids.forEach(id=>S[table].set(id,Object.assign({},S[table].get(id),patch)));
+    for(let i=0;i<ids.length;i+=300)queue({t:"pm",table,ids:ids.slice(i,i+300),patch:Object.assign({},patch)});},
   remove(table,id){S[table].delete(id);queue({t:"del",table,id});},
   log(action,f){const row=Object.assign({id:uuid(),at:nowISO(),by:S.me&&S.me.id,action,note:""},f||{});
     S.events.unshift(row);queue({t:"ev",row});return row;},
@@ -108,6 +113,7 @@ function flush(){
             res=await sb.from(op.table).upsert(row).select(TAGGED[op.table]?"id,tag":"id");
             if(!res.error&&res.data&&res.data[0]&&TAGGED[op.table]){const cur=S[op.table].get(row.id);if(cur&&!cur.tag)S[op.table].set(row.id,Object.assign({},cur,{tag:res.data[0].tag}));}}
           else if(op.t==="pa")res=await sb.from(op.table).update(op.patch).eq("id",op.id);
+          else if(op.t==="pm")res=await sb.from(op.table).update(op.patch).in("id",op.ids);
           else if(op.t==="del")res=await sb.from(op.table).delete().eq("id",op.id);
           else if(op.t==="ev")res=await sb.from("art_events").upsert(op.row,{onConflict:"id",ignoreDuplicates:true});
         }catch(e){res={error:{message:String(e&&e.message||e)},status:0};}
@@ -159,11 +165,12 @@ Store.photoUrl=function(ph,thumb){if(!ph)return"";
   if(ph.t)return thumb?ph.t:(ph.f||ph.t);
   return `${String(CFG.supabaseUrl).replace(/\/$/,"")}/storage/v1/object/public/${BUCKET}/${ph.p}${thumb?"-t":""}.jpg?v=${ph.v||0}`;};
 const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b);});
-Store.uploadItemPhoto=async function(item,full,thumb){
-  if(!item)return{ok:false,message:"item not found"};
+/* items keep photos under <item id>/..., places under places/<place id>/... */
+Store.uploadPhoto=async function(table,item,full,thumb){const place=table==="art_locations";
+  if(!item)return{ok:false,message:place?"place not found":"item not found"};
   const list=(item.photos||[]).slice();
-  if(list.length>=PHOTO_MAX)return{ok:false,message:`An item can have up to ${PHOTO_MAX} photos`};
-  const p=item.id+"/"+uuid();
+  if(list.length>=PHOTO_MAX)return{ok:false,message:`${place?"A place":"An item"} can have up to ${PHOTO_MAX} photos`};
+  const p=(place?"places/":"")+item.id+"/"+uuid();
   if(S.mode==="demo"&&!sb){const t=await blobToDataURL(thumb);const f=full.size<350000?await blobToDataURL(full):t;list.push({p,t,f,v:Date.now()});}
   else{
     const opt={contentType:"image/jpeg",upsert:true,cacheControl:"31536000"};
@@ -173,13 +180,15 @@ Store.uploadItemPhoto=async function(item,full,thumb){
     }
     list.push({p,v:Date.now()});
   }
-  Store.patch("art_items",item.id,{photos:list});Store.log("photo",{item_id:item.id});return{ok:true};
+  Store.patch(table,item.id,{photos:list});Store.log("photo",place?{location_id:item.id}:{item_id:item.id});return{ok:true};
 };
-Store.removeItemPhoto=async function(item,idx){
+Store.uploadItemPhoto=(item,full,thumb)=>Store.uploadPhoto("art_items",item,full,thumb);
+Store.removePhoto=async function(table,item,idx){
   const list=(item&&item.photos||[]).slice();const ph=list[idx];if(!ph)return{ok:false,message:"photo not found"};
   if(sb&&!ph.t){const {error}=await sb.storage.from(BUCKET).remove([ph.p+".jpg",ph.p+"-t.jpg"]);if(error)return{ok:false,message:error.message};}
-  list.splice(idx,1);Store.patch("art_items",item.id,{photos:list});return{ok:true};
+  list.splice(idx,1);Store.patch(table,item.id,{photos:list});return{ok:true};
 };
+Store.removeItemPhoto=(item,idx)=>Store.removePhoto("art_items",item,idx);
 Store._setClient=c=>{sb=c;};   // tests only: stand in a fake Supabase client
 
 /* ---------- sign-in (Microsoft only) ---------- */

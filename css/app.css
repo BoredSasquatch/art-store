@@ -347,3 +347,9 @@ label.row{cursor:pointer}
 .check-row input{width:22px;height:22px;flex:none}
 .check-row.missing b{text-decoration:line-through;opacity:.7}
 .warn-t{color:var(--warn,#b26a00);font-weight:700}
+
+/* place photos */
+.place-photos{margin:0 0 14px}
+.place-photo{width:100%;max-height:320px;object-fit:cover;border-radius:12px;display:block;margin-bottom:8px;background:var(--surface)}
+.where-big.with-photo{display:flex;align-items:center;gap:10px}
+.where-photo{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none}

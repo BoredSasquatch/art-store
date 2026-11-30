@@ -17,9 +17,11 @@ async function compress(file){
 function pick(){return new Promise(res=>{const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");inp.style.display="none";
   document.body.appendChild(inp);let done=false;const fin=f=>{if(done)return;done=true;inp.remove();res(f||null);};
   inp.addEventListener("change",()=>fin(inp.files&&inp.files[0]));inp.addEventListener("cancel",()=>fin(null));inp.click();});}
-async function attach(itemId,file){const St=window.ASStore;const it=St.S.art_items.get(itemId);if(!it)return{ok:false,message:"item not found"};
+async function attachTo(table,id,file){const St=window.ASStore;const it=St.S[table]&&St.S[table].get(id);if(!it)return{ok:false,message:table==="art_locations"?"place not found":"item not found"};
+  if(table==="art_locations"&&(it.photos||[]).length>=4)return{ok:false,message:"A place can have up to 4 photos"};
   if(St.S.mode==="live"&&!navigator.onLine)return{ok:false,message:"Adding a photo needs a connection. Try again when you're online."};
-  try{const {full,thumb}=await compress(file);return await St.uploadItemPhoto(it,full,thumb);}
+  try{const {full,thumb}=await compress(file);return await St.uploadPhoto(table,it,full,thumb);}
   catch(e){return{ok:false,message:e.message||"Couldn't read that photo"};}}
-window.ASPhotos={compress,pick,attach};
+const attach=(itemId,file)=>attachTo("art_items",itemId,file);
+window.ASPhotos={compress,pick,attach,attachTo};
 })();

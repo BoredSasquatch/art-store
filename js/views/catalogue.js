@@ -4,10 +4,12 @@
 "use strict";
 const {esc,register,UI,toast}=ASUI;
 const LS_KEY="as-cat-location";
+const NONE="none";   // cataloguing before anything has a place
 const st=()=>UI.state;
 const draftKeys=["catType","catName","catColours","catPeriods","catSize","catTags","catTagInput","catQty","catFile","catSaveAnyway"];
 function placeId(){if(st().catLoc===undefined){try{st().catLoc=localStorage.getItem(LS_KEY)||"";}catch(e){st().catLoc="";}}
-  return AS.location(st().catLoc)?st().catLoc:"";}
+  return st().catLoc===NONE||AS.location(st().catLoc)?st().catLoc:"";}
+const locOf=id=>id===NONE?null:id;
 function setPlace(id){st().catLoc=id;try{localStorage.setItem(LS_KEY,id);}catch(e){}}
 let previewUrl="",previewFor=null;
 function preview(){const f=st().catFile;if(!f)return"";if(previewFor!==f){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(f);previewFor=f;}return previewUrl;}
@@ -17,18 +19,19 @@ function placePicker(){
   return `<h1 class="ptitle">Catalogue</h1>
   <div class="panel stack"><b>Where are you cataloguing?</b><div class="small muted">Scan the label on the rack, shelf, box or bag, or pick it below. It stays set until you change it.</div>
     <button class="btn primary big" data-act="cat-scan-place">${ASUI.IC.scan} Scan the place label</button>
-    <div class="stack">${AS.locations().map(l=>`<button class="row click" data-act="cat-place" data-id="${l.id}"><div class="grow" style="text-align:left">${esc(AS.locationLabel(l))}</div><span class="small muted">${AS.itemsAt(l.id).length} here</span></button>`).join("")
-      ||`<div class="muted">No places yet. <a href="#places">Add your rooms and shelves first</a>.</div>`}</div></div>`;}
+    <div class="stack"><button class="row click" data-act="cat-place" data-id="${NONE}"><div class="grow" style="text-align:left"><b>No place yet</b><div class="small muted">Nothing is organised yet: photograph and name things now, give them a place later</div></div><span class="small muted">${AS.tidy().noPlace.length} so far</span></button>${AS.locations().map(l=>`<button class="row click" data-act="cat-place" data-id="${l.id}"><div class="grow" style="text-align:left">${esc(AS.locationLabel(l))}</div><span class="small muted">${AS.itemsAt(l.id).length} here</span></button>`).join("")
+      }</div></div>`;}
 
 function vCatalogue(){
-  const loc=AS.location(placeId());if(!loc)return placePicker();
-  const s=st(),me=ASUI.me()||{};const c=AS.catalogueCounts(loc.id,me.id);
+  const pid=placeId();if(!pid)return placePicker();const loc=AS.location(locOf(pid));
+  const s=st(),me=ASUI.me()||{};const c=AS.catalogueCounts(loc?loc.id:null,me.id);
   const type=s.catType||"",name=s.catName||"";
-  const dupes=type&&name.trim()?AS.possibleDuplicates({name,type,location_id:loc.id}):[];
+  const dupes=type&&name.trim()?AS.possibleDuplicates({name,type,location_id:loc?loc.id:null}):[];
   const chipBtn=(act,v,on,sw)=>`<button type="button" class="qchip ${on?"on":""}" data-act="${act}" data-v="${esc(v)}" aria-pressed="${on}">${sw?`<span class="swatch" style="background:${esc(sw)}"></span>`:""}${esc(v)}</button>`;
   const tagSug=AS.tagSuggestions(s.catTagInput||"",6).filter(t=>!(s.catTags||[]).includes(t));
   const retry=s.catRetry&&AS.item(s.catRetry.itemId);
-  return `<div class="cat-head"><div><span class="small muted">Cataloguing at</span><div class="cat-place">${esc(loc.name)} · ${c.here} here · ${c.todayByMe} today by you</div><div class="small muted">${esc(AS.locationLabel(loc))}</div></div>
+  return `<div class="cat-head">${loc?`<div><span class="small muted">Cataloguing at</span><div class="cat-place">${esc(loc.name)} · ${c.here} here · ${c.todayByMe} today by you</div><div class="small muted">${esc(AS.locationLabel(loc))}</div></div>`
+      :`<div><span class="small muted">Cataloguing with no place yet</span><div class="cat-place">${c.here} without a place · ${c.todayByMe} today by you</div><div class="small muted">Give them a place later from Tidy up</div></div>`}
     <button class="btn small" data-act="cat-change-place">Change place</button></div>
   ${retry?`<div class="banner bad"><div class="grow"><b>${esc(retry.name)}</b> was saved without its photo.</div><button class="btn small" data-act="retry-photo">Retry photo</button><button class="btn small" data-act="retry-skip">Skip</button></div>`:""}
   <div class="cat-form">
@@ -50,7 +53,7 @@ function vCatalogue(){
   <div class="cat-save"><button class="btn primary big" data-act="cat-save" ${dupes.length&&!s.catSaveAnyway?"disabled":""}>${dupes.length&&!s.catSaveAnyway?"Check the match above first":"Save & next"}</button></div>`;}
 register("catalogue",vCatalogue);
 
-const recheckPlace=id=>{if(window.ASStore.refreshPlace)window.ASStore.refreshPlace(id);};
+const recheckPlace=id=>{if(id&&id!==NONE&&window.ASStore.refreshPlace)window.ASStore.refreshPlace(id);};
 function resetDraft(){draftKeys.forEach(k=>delete st()[k]);}
 function catalogueProblem(){const s=st();
   if(!placeId())return"Pick the place first";
@@ -60,7 +63,7 @@ function catalogueProblem(){const s=st();
 async function catalogueSubmit(){const s=st();const loc=placeId();
   const problem=catalogueProblem();if(problem){toast(problem,"bad");return null;}
   const file=s.catFile;
-  const item=AS.catalogueSave({location_id:loc,type:s.catType,name:s.catName,colours:s.catColours,periods:s.catPeriods,size:s.catType==="costume"?s.catSize:"",tags:s.catTags,quantity:s.catQty});
+  const item=AS.catalogueSave({location_id:locOf(loc),type:s.catType,name:s.catName,colours:s.catColours,periods:s.catPeriods,size:s.catType==="costume"?s.catSize:"",tags:s.catTags,quantity:s.catQty});
   resetDraft();ASUI.render();
   recheckPlace(loc);   // pick up what other phones just saved here, for the next duplicate check
   let photo=null;

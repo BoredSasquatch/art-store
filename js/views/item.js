@@ -26,8 +26,9 @@ function vItem(){const i=AS.item(UI.routeId);if(!i)return `<div class="panel emp
     <div><span class="tag">${esc(ASUI.tagText(i.tag))}</span> <span class="muted small">${esc(AS.TYPE_LABEL[i.type]||"")}${i.subtype?" · "+esc(i.subtype):""}</span></div>
     <h1 class="ptitle" style="margin:0">${esc(i.name)}</h1>
     <div class="status-line">${chip(st[0],st[1])}${so.box?` <span>in <a href="#place-${esc(so.box.id)}">${esc(ASUI.tagText(so.box.tag))} ${esc(so.box.name)}</a></span>`:""}${so.note?` <span>${esc(so.note)}</span>`:""}${so.status!=="in_store"&&so.since?` <span class="small muted">since ${when(so.since)}</span>`:""}</div>
-    <a class="where-big" href="${loc?"#place-"+esc(loc.id):"#places"}">${esc(AS.locationLabel(loc))}</a>
-    <div class="btnrow" data-write><button class="btn primary" data-act="status-open" data-id="${i.id}">Change status</button><button class="btn" data-act="move-open" data-id="${i.id}">Move</button><button class="btn" data-act="edit-open" data-id="${i.id}">Edit details</button></div>
+    ${(()=>{const ph=loc&&((loc.photos||[]).length?loc:AS.parentOf(loc));const pp=ph&&(ph.photos||[])[0];   // what the place looks like, for anyone new
+      return `<a class="where-big ${pp?"with-photo":""}" href="${loc?"#place-"+esc(loc.id):"#tidy"}" ${loc?"":`data-act="open-noplace"`}>${pp?`<img class="where-photo" src="${esc(St.photoUrl(pp,true))}" alt="Photo of ${esc(ph.name)}">`:""}<span>${esc(AS.locationLabel(loc))}</span></a>`;})()}
+    <div class="btnrow" data-write><button class="btn primary" data-act="status-open" data-id="${i.id}">Change status</button><button class="btn" data-act="move-open" data-id="${i.id}">Move</button><button class="btn" data-act="edit-open" data-id="${i.id}">Edit details</button><button class="btn" data-act="item-print" data-id="${i.id}">Print label</button></div>
     <dl class="facts">
       ${fact("Colours",(i.colours||[]).map(sw).join(" "))}${fact("Period / style",(i.periods||[]).map(p=>chip(p)).join(" "))}
       ${fact("Size",esc(i.size))}${fact("Quantity",i.quantity>1?String(i.quantity):"")}${fact("Condition",esc(AS.CONDITION[i.condition]||""))}
@@ -90,5 +91,7 @@ ASUI.action("photo-pick",el=>{photoIdx=Number(el.dataset.n);ASUI.render();});
 ASUI.action("photo-add",async el=>{const id=el.dataset.id;const f=await ASPhotos.pick();if(!f)return;toast("Saving photo…");
   const r=await ASPhotos.attach(id,f);if(r.ok){photoIdx=(AS.item(id).photos||[]).length-1;toast("Photo saved","ok");}else toast("Couldn't save the photo: "+r.message,"bad");});
 ASUI.action("photo-del",async el=>{const r=await St.removeItemPhoto(AS.item(el.dataset.id),photoIdx);toast(r.ok?"Photo removed":"Couldn't remove it: "+r.message,r.ok?"ok":"bad");});
+ASUI.action("item-print",el=>ASUI.printLabels([AS.item(el.dataset.id)],ASUI.stickerLayout()));   // a sticker, never the big shelf sign
+ASUI.action("open-noplace",()=>{UI.state.tidyTab="noplace";ASUI.go("tidy");});
 ASUI.action("item-del",el=>{St.remove("art_items",el.dataset.id);toast("Deleted","ok");ASUI.go("find");});
 })();

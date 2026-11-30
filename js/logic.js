@@ -79,7 +79,8 @@ function similarName(a,b){const A=new Set(words(a)),B=new Set(words(b));if(!A.si
   const inter=[...A].filter(x=>B.has(x)).length;
   if(inter===A.size||inter===B.size)return true;
   return inter/(A.size+B.size-inter)>=0.5;}
-const possibleDuplicates=(d,exceptId)=>live().filter(i=>i.id!==exceptId&&i.location_id===d.location_id&&i.type===d.type&&similarName(i.name,d.name));
+const samePlace=(i,locId)=>locId?i.location_id===locId:!location(i.location_id);   // no place: compare with other unplaced items
+const possibleDuplicates=(d,exceptId)=>live().filter(i=>i.id!==exceptId&&samePlace(i,d.location_id)&&i.type===d.type&&similarName(i.name,d.name));
 
 /* ---------- codes on labels ---------- */
 const ITEM_PRE=Object.values(St.ITEM_PREFIX).concat("ART"), PLACE_PRE=Object.values(St.KIND_PREFIX).concat("LOC");
@@ -104,6 +105,7 @@ const swatch=c=>{const x=list("colour").find(l=>l.value===c);return x?x.swatch:"
 
 /* ---------- tidy up ---------- */
 const tidy=()=>({needsDetails:live().filter(i=>i.needs_details),noPhoto:live().filter(i=>!(i.photos||[]).length),
+  noPlace:live().filter(i=>!location(i.location_id)),
   emptyPlaces:locations().filter(l=>!itemsAt(l.id).length&&!boxesIn(l.id).length)});
 
 /* ---------- changes screens make ---------- */
@@ -119,7 +121,7 @@ function catalogueSave(d){
   St.log("created",{item_id:row.id,location_id:row.location_id});return row;}
 const sameDay=(a,b)=>{const x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate();};
 function catalogueCounts(locId,userId){const now=new Date();
-  return{here:itemsAt(locId).length,todayByMe:items().filter(i=>!i.example&&i.created_by===userId&&i.created_at&&sameDay(i.created_at,now)).length};}
+  return{here:live().filter(i=>samePlace(i,locId)).length,todayByMe:items().filter(i=>!i.example&&i.created_by===userId&&i.created_at&&sameDay(i.created_at,now)).length};}
 
 function deletePlace(id){const l=location(id);if(!l)return{ok:false,message:"That place isn't in the art store"};
   const isAdmin=S.me&&S.me.role==="admin";if(!isAdmin)return{ok:false,message:"Only an admin can delete places"};
@@ -146,9 +148,13 @@ function moveBox(id,parentId){const b=location(id),p=location(parentId);
   if(!isMovable(b))return{ok:false,message:"Only boxes and bags can move"};
   if(!p||isMovable(p))return{ok:false,message:"A box or bag can only sit in a fixed place"};
   St.patch("art_locations",id,{parent_id:p.id,room:p.room,offsite:!!p.offsite});St.log("moved",{location_id:id,note:locationLabel(p)});return{ok:true};}
+/* labels: remember when each was last printed, so a batch can print only the new ones (reprinting is always allowed) */
+function markPrinted(list){const at=St.nowISO(),by={art_items:[],art_locations:[]};
+  (list||[]).forEach(x=>{if(x&&x.tag)by[S.art_locations.has(x.id)?"art_locations":"art_items"].push(x.id);});
+  Object.entries(by).forEach(([table,ids])=>St.patchMany(table,ids,{label_printed_at:at}));}
 const boxesIn=id=>locations().filter(l=>l.parent_id===id&&isMovable(l));
 
-window.AS={deletePlace,KIND_LABEL,MOVABLE,isMovable,USE,BOX_STATUS,roomOf,parentOf,statusOf,setBoxStatus,packedCheck,moveBox,boxesIn,catalogueSave,catalogueCounts,TYPES,TYPE_LABEL,STATUS,CONDITION,KINDS,PHOTO_MAX,NEAR_THRESHOLD,NEAR_LIMIT,
+window.AS={markPrinted,deletePlace,KIND_LABEL,MOVABLE,isMovable,USE,BOX_STATUS,roomOf,parentOf,statusOf,setBoxStatus,packedCheck,moveBox,boxesIn,catalogueSave,catalogueCounts,TYPES,TYPE_LABEL,STATUS,CONDITION,KINDS,PHOTO_MAX,NEAR_THRESHOLD,NEAR_LIMIT,
   items,item,locations,location,itemsAt,locationLabel,rooms,norm,words,search,nearMatches,similarName,possibleDuplicates,
   parseCode,byTag,tagSuggestions,list,swatch,tidy,setStatus,moveItem,saveDetails};
 })();

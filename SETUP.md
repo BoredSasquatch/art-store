@@ -123,3 +123,18 @@ A tag never changes once it's given, even if the category is corrected later, so
 2. Everything in it now shows as **On a shoot**, and the box's page shows **Should be in this box**: the list of what was packed, with photos.
 3. On set or on return, tick through the list to check. The ticks aren't saved. Anything moved out of the box since it left is marked **taken out since**, and anything added shows under **Added since it went out**.
 4. Back at the store, tap **Back in store**. If something on the packed list isn't in the box, the app asks first. The box's history keeps a note of what was packed.
+
+## Cataloguing before anything is organised
+
+- In **Catalogue**, choose **No place yet** at the top. Photograph, pick the type, name it, then **Save & next**, one item at a time.
+- Everything shows up straight away in **Find**. **Tidy up → No place yet** lists what still needs a home. Give each one a place later with **Move** on its page, or by scanning it into a box.
+
+## Printing labels in batches, and replacing worn ones
+
+- **More → Print QR labels → Select all not printed yet** picks every label you haven't printed. Narrow it with the category and "Added today / this week" filters.
+- Labels count as printed when you tap **Print**. If the printer jams, tick those again and reprint.
+- To replace a worn or lost label, open the item or place and tap **Print label**. The new label is identical to the old one.
+
+## Photos of places
+
+- Open a place and tap **Add photo** (up to 4). The photo shows on the place's page, in the Places list, and next to "where it is" on every item kept there, so new people can find the right cupboard.

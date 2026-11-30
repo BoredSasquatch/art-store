@@ -71,6 +71,10 @@ alter table public.art_locations add constraint art_locations_use_check check (u
 alter table public.art_locations drop constraint if exists art_locations_status_check;
 alter table public.art_locations add constraint art_locations_status_check check (status in ('in_store','on_shoot'));
 create index if not exists art_locations_parent_idx on public.art_locations(parent_id);
+-- photos of places, so new people can see what a cupboard or rack looks like; and when each label was last printed
+alter table public.art_locations add column if not exists photos jsonb not null default '[]'::jsonb;
+alter table public.art_locations add column if not exists label_printed_at timestamptz;
+alter table public.art_items add column if not exists label_printed_at timestamptz;
 -- one counter per prefix, so PRP-0001 and CST-0001 can both exist
 do $$ declare p text; begin
   foreach p in array array['CST','PRP','TOL','MKP','SET','SPL','CPB','RCK','SHF','ARA','BOX','BAG'] loop
@@ -127,10 +131,20 @@ drop trigger if exists art_items_tag on public.art_items;
 create trigger art_items_tag before insert on public.art_items for each row execute function public.art_set_tag();
 drop trigger if exists art_locations_tag on public.art_locations;
 create trigger art_locations_tag before insert on public.art_locations for each row execute function public.art_set_tag();
+-- like Gear Cage's touch(), but printing a label doesn't count as a change, so Find's "recently changed" order stays put
+create or replace function public.art_touch() returns trigger language plpgsql as $$
+begin
+  if (to_jsonb(new) - 'label_printed_at' - 'updated_at') = (to_jsonb(old) - 'label_printed_at' - 'updated_at') then
+    new.updated_at := old.updated_at;
+  else
+    new.updated_at := now();
+  end if;
+  return new;
+end $$;
 drop trigger if exists touch_art_items on public.art_items;
-create trigger touch_art_items before update on public.art_items for each row execute function public.touch();
+create trigger touch_art_items before update on public.art_items for each row execute function public.art_touch();
 drop trigger if exists touch_art_locations on public.art_locations;
-create trigger touch_art_locations before update on public.art_locations for each row execute function public.touch();
+create trigger touch_art_locations before update on public.art_locations for each row execute function public.art_touch();
 
 -- ---------- access rules: members read and write; only admins delete ----------
 alter table public.art_locations enable row level security;

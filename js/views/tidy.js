@@ -4,7 +4,7 @@
 "use strict";
 const {esc,register,UI,modal,closeModal,mh,toast}=ASUI;
 const St=window.ASStore;
-const TABS=[["needs","Needs details"],["photo","No photo"],["empty","Empty places"]];
+const TABS=[["noplace","No place yet"],["needs","Needs details"],["photo","No photo"],["empty","Empty places"]];
 
 function listsHTML(){
   const sec=(title,kind,parent)=>{const vals=AS.list(kind,parent);
@@ -15,10 +15,10 @@ function listsHTML(){
   <div class="panel stack">${sec("Colours","colour")}${sec("Periods / styles","period")}${AS.TYPES.map(([k,t])=>sec(t+" sub-types","subtype",k)).join("")}</div>`;}
 
 function vTidy(){const t=AS.tidy();const tab=UI.state.tidyTab||"needs";
-  const counts={needs:t.needsDetails.length,photo:t.noPhoto.length,empty:t.emptyPlaces.length};
+  const counts={noplace:t.noPlace.length,needs:t.needsDetails.length,photo:t.noPhoto.length,empty:t.emptyPlaces.length};
   const itemRow=i=>`<a class="row click" href="#item-${esc(i.id)}">${ASUI.photoHTML(i,"thumb")}<div class="grow"><b>${esc(i.name)}</b><div class="small muted">${esc(ASUI.tagText(i.tag))} · ${esc(AS.locationLabel(AS.location(i.location_id)))}</div></div></a>`;
   const body=tab==="empty"?t.emptyPlaces.map(l=>`<button class="row click" data-act="place-catalogue" data-id="${l.id}"><div class="grow"><b>${esc(l.name)}</b><div class="small muted">${esc(l.room)} · nothing catalogued yet</div></div><span class="btn small">Catalogue here</span></button>`).join("")
-    :(tab==="photo"?t.noPhoto:t.needsDetails).slice(0,300).map(itemRow).join("");
+    :(tab==="photo"?t.noPhoto:tab==="noplace"?t.noPlace:t.needsDetails).slice(0,300).map(itemRow).join("");
   return `<h1 class="ptitle">Tidy up</h1>
   <div class="seg tidy-tabs">${TABS.map(([k,l])=>`<button class="${tab===k?"on":""}" data-act="tidy-tab" data-v="${k}">${l} (${counts[k]})</button>`).join("")}</div>
   <div class="panel" style="margin:10px 0 22px">${body||`<div class="empty">Nothing here. Nice work.</div>`}</div>
