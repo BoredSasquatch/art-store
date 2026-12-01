@@ -1,9 +1,9 @@
 /* Keeps the app itself on the phone so it opens with weak signal. Data lives in the app's own offline copy, not here.
    Gear Cage runs on the same web address, so this file only ever touches caches whose names start with "as-".
    Bump VERSION whenever you upload changed files, so phones pick up the new version. */
-const VERSION="as-v2";
+const VERSION="as-v3";
 const PHOTOS="as-photos";   // item photos stay cached across app updates, so they show offline once seen
-const SHELL=["./","index.html","config.js","css/app.css","js/store.js","js/logic.js","js/photos.js","js/scan.js","js/labels.js","js/csv.js","js/demo.js","js/app.js",
+const SHELL=["./","index.html","config.js","css/app.css","css/art-store.css","js/store.js","js/logic.js","js/photos.js","js/scan.js","js/labels.js","js/csv.js","js/demo.js","js/app.js",
   "js/views/find.js","js/views/item.js","js/views/catalogue.js","js/views/places.js","js/views/tidy.js",
   "assets/logo-colour.png","assets/logo-white.png","assets/icon-192.png","assets/icon-512.png","manifest.webmanifest",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js","https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js","https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"];

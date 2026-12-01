@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Art Store tests</title><link rel="icon" href="data:,"><link rel="stylesheet" href="../css/app.css"></head>
+<body>
+<pre id="report">Running…</pre>
+<div id="app" hidden></div><div id="modal" hidden></div><div id="scanner" hidden></div><div id="toasts"></div><div id="print-area"></div>
+<script>window.AS_CONFIG={};window.AS_TEST=true;try{Object.keys(localStorage).filter(k=>k.startsWith("as-")).forEach(k=>localStorage.removeItem(k));}catch(e){}</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+/* Load every script fresh (no browser cache), in order, then start the runner. */
+const FILES=["../js/store.js","../js/logic.js","../js/photos.js","../js/scan.js","../js/labels.js","../js/csv.js","../js/demo.js","../js/app.js",
+  "../js/views/find.js","../js/views/item.js","../js/views/catalogue.js","../js/views/places.js","../js/views/tidy.js",
+  "run.js","fixtures.js","smoke.test.js","logic.test.js","store.test.js","photos.test.js","views.test.js","catalogue.test.js","places.test.js","csv.test.js","boxes.test.js","organise.test.js","../sw.js","sw.test.js","review.test.js"];
+(async()=>{const v=Date.now();for(const f of FILES){await new Promise((res,rej)=>{const s=document.createElement("script");s.src=f+"?v="+v;s.onload=res;s.onerror=()=>rej(f);document.body.appendChild(s);}).catch(f=>{document.getElementById("report").textContent="FAILED to load "+f;});}
+  window.dispatchEvent(new Event("tests-ready"));})();
+</script>
+</body></html>

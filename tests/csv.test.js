@@ -1,0 +1,15 @@
+test("export then parse gives the same items back",()=>{const its=AS.items();const {rows,errors}=ASCSV.parseItems(ASCSV.exportItems(its));
+  eq(errors,[]);eq(rows.map(r=>r.name),its.map(i=>i.name));eq(rows.map(r=>r.type),its.map(i=>i.type));
+  eq(rows.map(r=>r.colours),its.map(i=>i.colours));eq(rows.map(r=>r.location_id),its.map(i=>i.location_id));});
+test("commas and quotes survive the round trip",()=>{ASStore.patch("art_items","i1",{name:'Saree, "festival"'});
+  const {rows}=ASCSV.parseItems(ASCSV.exportItems([AS.item("i1")]));eq(rows[0].name,'Saree, "festival"');});
+test("export has the header row, a BOM and CRLF",()=>{const t=ASCSV.exportItems([AS.item("i1")]);ok(t.startsWith("﻿Tag,Name,Type,"));ok(t.includes("\r\n"));});
+test("type accepts its label in any case",()=>{const {rows,errors}=ASCSV.parseItems("Name,Type,Room,Place\nChair,set piece,Warehouse,Bay 1\n");eq(errors,[]);eq(rows[0].type,"set_piece");eq(rows[0].location_id,"l2");});
+test("an unknown place is an error, not a new place",()=>{const {rows,errors}=ASCSV.parseItems("Name,Type,Room,Place\nChair,Prop,Warehouse,Bay 9\n");
+  eq(rows.length,0);eq(errors,["Row 2: no place called 'Bay 9' in Warehouse"]);});
+test("a row with no name is an error",()=>eq(ASCSV.parseItems("Name,Type\n,Prop\n").errors,["Row 2: give it a name"]));
+test("importRows adds new items, needs details by default",()=>{const {rows}=ASCSV.parseItems("Name,Type,Room,Place,Colours\nTea set,Prop,Store Room 2,Rack B,Blue; White\n");
+  const n=AS.items().length;eq(ASCSV.importRows(rows),1);eq(AS.items().length,n+1);const t=AS.items().find(i=>i.name==="Tea set");eq(t.needs_details,true);eq(t.colours,["Blue","White"]);});
+test("tidy view shows the right counts",()=>{ASStore.patch("art_items","i2",{needs_details:true});const d=document.createElement("div");ASUI.UI.state={};d.innerHTML=ASUI.VIEWS.tidy();const t=AS.tidy();
+  ok(d.textContent.includes(`Needs details (${t.needsDetails.length})`),d.textContent.slice(0,200));ok(d.textContent.includes(`No photo (${t.noPhoto.length})`));ok(d.textContent.includes(`Empty places (${t.emptyPlaces.length})`));});
+test("admins see the lists section",()=>{const d=document.createElement("div");d.innerHTML=ASUI.VIEWS.tidy();ok(d.textContent.includes("Lists people pick from"));});

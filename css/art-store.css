@@ -1,0 +1,130 @@
+/* Art Store look: "studio pop" neo-brutalism, layered over the shared Gear Cage stylesheet (app.css).
+   Gear Cage is the clean tech tool; Art Store is the art department's: cream paper, charcoal outlines, hard offset shadows,
+   highlighter lime, a colour per category, and a little hand-drawn whimsy.
+   Kehelmala core kept: logo, Barlow ExtraBold, charcoal #1D1D1B, the brand palette and the seven-colour stripe. */
+:root{
+  --pop:#D9F24A; --pop-deep:#B8D12A; --pop-soft:#F3FBCF;            /* highlighter lime, a brighter cousin of Kehelmala olive #C2C300 */
+  --paper:#FFF6E6; --paper-dot:rgba(29,29,27,.07);
+  --edge:#1D1D1B; --hard:#1D1D1B; --bw:2px;                          /* outline colour, shadow colour, outline width */
+  --r:14px; --r-sm:10px;
+  --sh:3px 3px 0 var(--hard); --sh-lg:5px 5px 0 var(--hard); --sh-sm:2px 2px 0 var(--hard);
+  /* a colour per category (Kehelmala palette, plus pink for make-up and lime for supplies) */
+  --t-costume:#FF4550; --t-prop:#00BEC0; --t-tool:#FFC300; --t-makeup:#FF8FC8; --t-set_piece:#00A34C; --t-supplies:#D9F24A;
+  /* shared tokens, re-pointed */
+  --bg:var(--paper); --surface:#FFFDF8; --surface-2:#FBF1DC; --line:#E8DCC2; --ink-3:#6E6A60;
+  --accent:var(--pop); --accent-ink:#1D1D1B; --accent-soft:var(--pop-soft); --focus:#00BEC0;
+  --label:#1D1D1B; --label-ink:var(--pop); --nav-on-bg:#1D1D1B; --nav-on-ink:var(--pop); --header-bg:#FFFDF8;
+  --tagline:#7A2E8E; --shadow:var(--sh);
+  --hl:var(--pop); --note:#FFF0B8; --note-bad:#FFE1E3;               /* title highlighter, notice and warning fills */
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#1D1D1B; --paper-dot:rgba(255,246,230,.06); --edge:#F3EBDA; --hard:#6F7F1F; --hl:#55621A; --note:#3B3416; --note-bad:#4A1E21;
+  --surface:#27261F; --surface-2:#312F27; --line:#47443A; --ink-3:#A9A394; --header-bg:#1D1D1B;
+  --accent-soft:#3A4410; --pop-soft:#3A4410; --label:var(--pop); --label-ink:#1D1D1B; --nav-on-bg:var(--pop); --nav-on-ink:#1D1D1B; --tagline:#FF8FC8}}
+
+/* paper with a faint dot grid, like a cutting mat */
+body{background-color:var(--paper);background-image:radial-gradient(var(--paper-dot) 1.2px,transparent 1.3px);background-size:18px 18px}
+
+/* ---------- header: cream bar, charcoal rule, the Kehelmala stripe, and the app name as a tilted sticker ---------- */
+header.top{border-bottom:var(--bw) solid var(--edge)}
+header.top::after{height:6px;border-top:var(--bw) solid var(--edge)}
+.brand .app{border-left:0;padding-left:4px}
+.brand b{display:inline-block;background:var(--pop);color:#1D1D1B;border:var(--bw) solid var(--edge);border-radius:8px;padding:2px 8px 1px;transform:rotate(-2.5deg);box-shadow:var(--sh-sm);justify-self:start}
+.brand b{white-space:nowrap}
+.brand span{margin-top:3px}
+@media (max-width:480px){.brand b{font-size:15px;padding:1px 6px}.brand span{display:none}.brand img{height:40px}}
+nav.desk a{border:var(--bw) solid transparent;border-radius:999px}
+nav.desk a:hover{border-color:var(--edge);background:var(--surface)}
+nav.desk a.on{border-color:var(--edge);box-shadow:var(--sh-sm)}
+.sync{border:var(--bw) solid var(--edge);font-weight:600}
+
+/* ---------- headings: a highlighter swipe and a hand-drawn sparkle ---------- */
+h1.ptitle{display:inline-block;width:fit-content;max-width:calc(100% - 30px);justify-self:start;position:relative;background:linear-gradient(transparent 58%,var(--hl) 58% 92%,transparent 92%);padding:0 6px;margin-left:-6px}
+h1.ptitle::after{content:"";position:absolute;right:-26px;top:-10px;width:22px;height:22px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1c.6 5.6 2.6 8.9 10 11-7.4 2.1-9.4 5.4-10 11-.6-5.6-2.6-8.9-10-11 7.4-2.1 9.4-5.4 10-11z'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1c.6 5.6 2.6 8.9 10 11-7.4 2.1-9.4 5.4-10 11-.6-5.6-2.6-8.9-10-11 7.4-2.1 9.4-5.4 10-11z'/%3E%3C/svg%3E") center/contain no-repeat}
+h2{letter-spacing:.01em}
+
+/* ---------- controls: outlined, chunky, they press down ---------- */
+.btn{border:var(--bw) solid var(--edge);border-radius:12px;box-shadow:var(--sh);font-family:var(--f-display);font-weight:700;letter-spacing:.01em;transition:transform .08s,box-shadow .08s}
+.btn:hover{border-color:var(--edge);transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--hard)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--hard)}
+.btn.primary{border-color:var(--edge)}
+.btn.danger{color:#C8000C;background:#FFE7E8;border-color:#1D1D1B} .btn.armed{border-color:var(--edge)}
+.btn.small{border-radius:10px;box-shadow:var(--sh-sm)}
+.btn:disabled{transform:none;box-shadow:none;border-style:dashed}
+.input,select.input,textarea.input{border:var(--bw) solid var(--edge);border-radius:12px;background:var(--surface)}
+.input:focus{border-color:var(--edge);box-shadow:var(--sh-sm),0 0 0 4px color-mix(in srgb,var(--focus) 35%,transparent)}
+.searchbar .input.big{box-shadow:var(--sh);border-radius:16px}
+.seg{border:var(--bw) solid var(--edge);border-radius:12px;box-shadow:var(--sh-sm)}
+.seg button+button{border-left:var(--bw) solid var(--edge)}
+.seg button.on{background:var(--pop);color:#1D1D1B}
+.qchip,.pick span{border:var(--bw) solid var(--edge)}
+.qchip.on,.pick input:checked+span{background:var(--pop);color:#1D1D1B;border-color:var(--edge);box-shadow:var(--sh-sm)}
+.chip{border:1.5px solid var(--edge);background:var(--surface)}
+.chip.ok,.chip.warn,.chip.bad,.chip.acc{border-color:var(--edge)}
+.tag{border-radius:6px;padding:1px 7px;box-shadow:none}
+.swatch{border:1.5px solid var(--edge)}
+
+/* ---------- surfaces ---------- */
+.panel,.modal,.footer{border:var(--bw) solid var(--edge);border-radius:var(--r);box-shadow:var(--sh-lg)}
+.panel .row{border-top-color:var(--line)}
+.stack>.row,.stack>.row:first-child{border:var(--bw) solid var(--edge);border-radius:12px;box-shadow:var(--sh-sm)}
+.row.click:hover,button.row:hover{background:var(--pop-soft)}
+.banner{border:var(--bw) solid var(--edge);box-shadow:var(--sh-sm);background:var(--note)}
+.banner.bad{background:var(--note-bad)}
+.modal .mh{border-bottom:var(--bw) solid var(--edge);background:var(--pop);border-radius:12px 12px 0 0;color:#1D1D1B}
+.modal .mf{border-top:var(--bw) solid var(--edge)}
+.empty{font-weight:600}
+.toast{border:var(--bw) solid var(--edge);box-shadow:var(--sh);border-radius:12px}
+.toast.ok{background:var(--t-set_piece)}
+.thumb{border:var(--bw) solid var(--edge);border-radius:10px}
+.dupe{border:var(--bw) solid var(--edge);box-shadow:var(--sh);background:var(--note)}
+.dupe-item{border:var(--bw) solid var(--edge)}
+
+/* ---------- the gallery: outlined cards with a colour per category ---------- */
+.grid{gap:14px}
+.tile{--tc:var(--line);border:var(--bw) solid var(--edge);border-radius:16px;box-shadow:var(--sh);transition:transform .1s,box-shadow .1s}
+.tile:hover{transform:translate(-2px,-2px) rotate(-.4deg);box-shadow:6px 6px 0 var(--hard)}
+.tile-img{border-bottom:var(--bw) solid var(--edge)}
+.tile-img.ph{background:color-mix(in srgb,var(--tc) 22%,var(--surface));color:color-mix(in srgb,var(--tc) 70%,#1D1D1B)}
+.tile-img.ph svg{opacity:.75}
+.tile-t{padding-top:14px}
+/* the category as a coloured sticker on the photo edge: a word as well as a colour */
+.tile{container-type:inline-size;align-content:start}   /* keep photos square when a neighbour has a longer name */
+.tile-cat{position:absolute;left:10px;top:calc(100cqw - 13px);background:var(--tc);color:#1D1D1B;border:var(--bw) solid var(--edge);border-radius:999px;
+  padding:1px 9px;font-family:var(--f-display);font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;box-shadow:var(--sh-sm);pointer-events:none}
+.badge{border:var(--bw) solid var(--edge);box-shadow:var(--sh-sm)}
+.near{border-top:3px dashed var(--edge)}
+[data-type="costume"]{--tc:var(--t-costume)} [data-type="prop"]{--tc:var(--t-prop)} [data-type="tool"]{--tc:var(--t-tool)}
+[data-type="makeup"]{--tc:var(--t-makeup)} [data-type="set_piece"]{--tc:var(--t-set_piece)} [data-type="supplies"]{--tc:var(--t-supplies)}
+
+/* item and place pages */
+.item-grid .photo-main.ph{background:color-mix(in srgb,var(--tc,var(--line)) 22%,var(--surface));color:color-mix(in srgb,var(--tc,var(--line)) 70%,#1D1D1B)}
+.photo-main,.place-photo,.cat-photo img{border:var(--bw) solid var(--edge);box-shadow:var(--sh-lg);border-radius:16px}
+.photo-strip button{border:var(--bw) solid var(--edge);border-radius:10px}
+.photo-strip button.on{box-shadow:var(--sh-sm);outline:3px solid var(--pop);outline-offset:1px}
+.where-big{color:inherit;text-decoration:underline;text-decoration-color:var(--pop-deep);text-decoration-thickness:4px;text-underline-offset:4px}
+.where-photo{border:var(--bw) solid var(--edge)}
+
+/* ---------- catalogue: big colourful category buttons ---------- */
+.cat-shot{border:var(--bw) dashed var(--edge);border-radius:16px;background:var(--surface)}
+.cat-shot:hover{background:var(--pop-soft)}
+.cat-types button{border:var(--bw) solid var(--edge);border-radius:14px;box-shadow:var(--sh);transition:transform .08s,box-shadow .08s;background:var(--surface)}
+.cat-types button:hover{background:color-mix(in srgb,var(--tc) 18%,var(--surface))}
+.cat-types button.on{background:var(--tc);border-color:var(--edge);color:#1D1D1B;transform:translate(2px,2px);box-shadow:1px 1px 0 var(--hard)}
+.cat-types button[data-v="costume"]{--tc:var(--t-costume)} .cat-types button[data-v="prop"]{--tc:var(--t-prop)} .cat-types button[data-v="tool"]{--tc:var(--t-tool)}
+.cat-types button[data-v="makeup"]{--tc:var(--t-makeup)} .cat-types button[data-v="set_piece"]{--tc:var(--t-set_piece)} .cat-types button[data-v="supplies"]{--tc:var(--t-supplies)}
+.cat-save .btn{box-shadow:var(--sh-lg)}
+
+/* ---------- phone tab bar ---------- */
+nav.tabbar{border-top:var(--bw) solid var(--edge)}
+nav.tabbar .on{color:var(--ink)} nav.tabbar .on svg{filter:drop-shadow(0 2px 0 var(--pop-deep))}
+nav.tabbar .scanbtn span.c{border:var(--bw) solid var(--edge);border-radius:18px;box-shadow:var(--sh);transform:rotate(-3deg)}
+
+/* sign-in and waiting screens */
+.signin{background:var(--pop);background-image:radial-gradient(rgba(29,29,27,.1) 1.2px,transparent 1.3px);background-size:18px 18px}
+.signin .card{background:#FFFDF8;color:#1D1D1B;border:var(--bw) solid #1D1D1B;border-radius:20px;box-shadow:6px 6px 0 #1D1D1B;padding:26px 22px}
+.signin .card .logo-colour{display:block!important} .signin .card .logo-white{display:none!important}
+
+@media (prefers-reduced-motion:reduce){.btn,.tile,.cat-types button{transition:none}.tile:hover,.btn:hover{transform:none}}

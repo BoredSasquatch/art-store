@@ -34,7 +34,7 @@ const isAdmin=()=>{const m=me();return !!m&&m.role==="admin";};
 function photoHTML(i,cls){const ph=i&&(i.photos||[])[0];
   return ph?`<img class="${cls||"tile-img"}" src="${esc(St().photoUrl(ph,true))}" alt="" loading="lazy">`:`<span class="${cls||"tile-img"} ph" aria-hidden="true">${IC.ph}</span>`;}
 function statusBadge(i){const st=i&&AS.statusOf(i);if(!st||st.status==="in_store")return"";const x=AS.STATUS[st.status]||["",""];return `<span class="badge ${x[1]}">${esc(x[0])}</span>`;}   // includes the box's status
-function tileHTML(i){return `<a class="tile" href="#item-${esc(i.id)}">${photoHTML(i)}${statusBadge(i)}
+function tileHTML(i){return `<a class="tile" data-type="${esc(i.type)}" href="#item-${esc(i.id)}">${photoHTML(i)}${statusBadge(i)}<span class="tile-cat">${esc(AS.TYPE_LABEL[i.type]||"")}</span>
   <span class="tile-t"><b>${esc(i.name)}</b><span class="small muted">${esc(AS.locationLabel(AS.location(i.location_id)))}</span>${i.quantity>1?`<span class="small muted">× ${i.quantity}</span>`:""}</span></a>`;}
 const gridHTML=list=>`<div class="grid">${list.map(tileHTML).join("")}</div>`;
 const tagText=t=>t||"Tag pending";

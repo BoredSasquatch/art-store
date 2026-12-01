@@ -1,0 +1,12 @@
+test("labels skip places whose tag is still pending",()=>{const d=document.createElement("div");
+  d.innerHTML=ASLabels.sheetHTML([FX.L1,FX.L2,{id:"x",tag:null,room:"R",name:"New"}],"medium",0);
+  eq(d.querySelectorAll(".lbl:not(.blank)").length,2);});
+test("label QR carries AS: and the tag",()=>{ok(ASLabels.qrSVG("AS:LOC-0001").startsWith("<svg"));
+  const d=document.createElement("div");d.innerHTML=ASLabels.sheetHTML([FX.L1],"medium",0);ok(d.textContent.includes("LOC-0001"));ok(d.textContent.includes("Store Room 2"));});
+test("a place with items can't be deleted",()=>eq(AS.deletePlace("l1"),{ok:false,message:"Move the 3 items first"}));
+test("an empty place can be deleted",()=>{const l=ASStore.insert("art_locations",{room:"R",name:"Empty",kind:"bin"});eq(AS.deletePlace(l.id),{ok:true});eq(AS.location(l.id),null);});
+test("scanning a place label opens the place",()=>{const was=location.hash;ASUI.handleScan("AS:LOC-0001");eq(location.hash,"#place-l1");history.replaceState(null,"",location.pathname+location.search+was);});
+test("scanning an item label opens the item",()=>{const was=location.hash;ASUI.handleScan("ART-0004");eq(location.hash,"#item-i4");history.replaceState(null,"",location.pathname+location.search+was);});
+test("scanning a Gear Cage label says so",()=>{document.getElementById("toasts").innerHTML="";ASUI.handleScan("GC:CSE-0001");ok(document.getElementById("toasts").textContent.includes("That's a Gear Cage label. Open it in Gear Cage."));});
+test("place page lists what's there",()=>{ASUI.UI.routeId="l2";const d=document.createElement("div");d.innerHTML=ASUI.VIEWS.place();eq(d.querySelectorAll(".tile").length,2);ok(d.textContent.includes("Catalogue here"));});
+test("places page groups rooms with counts",()=>{const d=document.createElement("div");d.innerHTML=ASUI.VIEWS.places();ok(d.textContent.includes("Store Room 2"));ok(d.textContent.includes("Rack B"));ok(d.textContent.includes("Off-site"));});

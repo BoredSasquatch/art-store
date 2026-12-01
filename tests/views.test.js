@@ -1,0 +1,20 @@
+function view(name,state,routeId){ASUI.UI.state=Object.assign({},state||{});ASUI.UI.routeId=routeId||null;const d=document.createElement("div");d.innerHTML=ASUI.VIEWS[name]();return d;}
+test("find shows a tile per match with its place",()=>{const d=view("find",{q:"saree"});const t=d.querySelectorAll(".tile");
+  eq(t.length,2);ok([...t].every(x=>x.textContent.includes("Store Room 2 › Rack B")),t[0]&&t[0].textContent);});
+test("find with no results offers near matches before buying",()=>{const d=view("find",{q:"blue saree",type:"costume"});const n=d.querySelector(".near");
+  ok(n,"no .near section");ok(n.textContent.includes("Before you buy, check these:"));ok(n.textContent.includes("Blue denim jacket"));});
+test("find with few results suggests alternatives",()=>{const d=view("find",{q:"red saree",type:"costume"});const n=d.querySelector(".near");ok(n&&n.textContent.includes("Maroon saree"),"maroon missing");
+  ok(n&&n.textContent.includes("You might use instead"),n&&n.textContent);});
+test("find with nothing at all says so",()=>ok(view("find",{q:"zzz"}).textContent.includes('Nothing matching "zzz".')));
+test("find shows a badge for items away from the store",()=>{AS.setStatus("i1","on_shoot","Arugam Bay ad");const d=view("find",{q:"red silk"});ok(d.querySelector(".tile .badge").textContent.includes("On a shoot"));});
+test("item page shows lent status and note",()=>{AS.setStatus("i4","lent","Nimal, Studio 3");const d=view("item",{},"i4");
+  ok(d.textContent.includes("Lent out"));ok(d.textContent.includes("Nimal, Studio 3"));});
+test("item page says tag pending before sync",()=>{ASStore.patch("art_items","i5",{tag:null});ok(view("item",{},"i5").textContent.includes("Tag pending"));});
+test("saveDetails clears needs details",()=>{ASStore.patch("art_items","i2",{needs_details:true});AS.saveDetails("i2",{notes:"silk"});eq(AS.item("i2").needs_details,false);eq(AS.item("i2").notes,"silk");});
+test("setStatus logs a status event",()=>{AS.setStatus("i3","on_shoot","Arugam Bay ad");eq(ASStore.S.events[0].action,"status");eq(AS.item("i3").status_note,"Arugam Bay ad");ok(AS.item("i3").status_since);});
+test("moveItem logs the move",()=>{AS.moveItem("i1","l2");eq(AS.item("i1").location_id,"l2");eq(ASStore.S.events[0].action,"moved");eq(ASStore.S.events[0].location_id,"l2");});
+test("demo seed loads examples",()=>{ASStore.loadDemo({});AS_DEMO_SEED(ASStore);ok(AS.items().length>=20);ok(AS.locations().length>=6);ok(AS.items().every(i=>i.example));});
+test("tiles carry their category as a word and a colour hook",()=>{const t=document.createElement("div");t.innerHTML=ASUI.tileHTML(AS.item("i4"));
+  eq(t.querySelector(".tile").dataset.type,"prop");eq(t.querySelector(".tile-cat").textContent,"Prop");});
+test("the Art Store stylesheet is in the offline copy",async()=>{const s=await (await fetch("../sw.js?v="+Date.now())).text();ok(s.includes('"css/art-store.css"'));
+  const h=await (await fetch("../index.html?v="+Date.now())).text();ok(h.indexOf("css/art-store.css")>h.indexOf("css/app.css"),"must load after app.css");});

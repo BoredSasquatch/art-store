@@ -15,7 +15,7 @@ function vItem(){const i=AS.item(UI.routeId);if(!i)return `<div class="panel emp
   const sw=c=>{const s=AS.swatch(c);return `<span class="chip">${s?`<span class="swatch" style="background:${esc(s)}"></span>`:""}${esc(c)}</span>`;};
   const hist=St.S.events.filter(e=>e.item_id===i.id).slice(0,30);
   return `<div class="item-head"><a href="#find" class="btn small">← Find</a>${i.needs_details?chip("Needs details","warn"):""}</div>
-  <div class="item-grid">
+  <div class="item-grid" data-type="${esc(i.type)}">
    <div class="item-photos">
     ${ph.length?`<img class="photo-main" src="${esc(St.photoUrl(ph[photoIdx],false))}" alt="${esc(i.name)}">`:`<div class="photo-main ph">${ASUI.IC.ph}<span class="small muted">No photo yet</span></div>`}
     ${ph.length>1?`<div class="photo-strip">${ph.map((p,n)=>`<button class="${n===photoIdx?"on":""}" data-act="photo-pick" data-n="${n}" aria-label="Photo ${n+1}"><img src="${esc(St.photoUrl(p,true))}" alt=""></button>`).join("")}</div>`:""}
