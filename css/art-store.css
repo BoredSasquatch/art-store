@@ -36,6 +36,7 @@ header.top::after{height:6px;border-top:var(--bw) solid var(--edge)}
 nav.desk a{border:var(--bw) solid transparent;border-radius:999px}
 nav.desk a:hover{border-color:var(--edge);background:var(--surface)}
 nav.desk a.on{border-color:var(--edge);box-shadow:var(--sh-sm)}
+nav.desk a.on:hover{background:var(--nav-on-bg);color:var(--nav-on-ink)} /* keep the active link's fill on hover, or its text vanishes */
 .sync{border:var(--bw) solid var(--edge);font-weight:600}
 
 /* ---------- headings: a highlighter swipe and a hand-drawn sparkle ---------- */
