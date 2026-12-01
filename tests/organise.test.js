@@ -68,4 +68,4 @@ test("F6: No place yet on an item page opens Tidy's No place yet list",()=>{cons
   ok(oview("item",{},n.id).querySelector('.where-big[data-act="open-noplace"]'));});
 test("F5: a photo on a box shows as Photo added in its history",async()=>{const b=ASStore.insert("art_locations",{room:"Store Room 2",name:"Kit",kind:"box",parent_id:"l1",status:"in_store",packed:[]});
   await ASPhotos.attachTo("art_locations",b.id,await tinyPhoto());ok(oview("place",{},b.id).querySelector(".history").textContent.includes("Photo added"));});
-test("F8: sw version bumped for the update",()=>eq(self.AS_SW.VERSION,"as-v3"));
+test("F8: sw version bumped for the update",()=>eq(self.AS_SW.VERSION,"as-v4"));
